@@ -139,20 +139,27 @@ function normalize(s: string): string {
   if (d[0] === "1") {
     codeLen = 1;
     info = TABLE["1"];
-  } else if (d.length >= 2 && TABLE[d.slice(0, 2)] !== undefined) {
-    codeLen = 2;
-    info = TABLE[d.slice(0, 2)];
-  } else if (d.length >= 3 && TABLE[d.slice(0, 3)] !== undefined) {
-    codeLen = 3;
-    info = TABLE[d.slice(0, 3)];
   } else {
-    return INVALID;
+    // Slice each candidate prefix once and reuse the lookup result,
+    // rather than slicing and hashing the same prefix twice.
+    const two = d.length >= 2 ? TABLE[d.slice(0, 2)] : undefined;
+    const three = two === undefined && d.length >= 3 ? TABLE[d.slice(0, 3)] : undefined;
+    if (two !== undefined) {
+      codeLen = 2;
+      info = two;
+    } else if (three !== undefined) {
+      codeLen = 3;
+      info = three;
+    } else {
+      return INVALID;
+    }
   }
 
   let national = d.slice(codeLen);
   if ((info & TRUNK) !== 0 && national[0] === "0") national = national.slice(1);
-  if (national.length === 0) return INVALID;
-  if ((info & (1 << national.length)) === 0) return INVALID;
+  const nationalLen = national.length;
+  if (nationalLen === 0) return INVALID;
+  if ((info & (1 << nationalLen)) === 0) return INVALID;
   const callingCode = d.slice(0, codeLen);
   if (callingCode === "1") {
     if (national[0] < "2") return INVALID;
